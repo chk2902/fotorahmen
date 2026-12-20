@@ -93,34 +93,43 @@ final class Abgleich {
     }
 
     /**
-     * Zieht je Foto die Info-Datei (Rohdatum + Ort) nach und korrigiert ein bereits vorhandenes
-     * Datum, wenn es nicht mehr zum EXIF-Soll passt (dann ohne erneutes Geocoding). Laeuft nach dem
-     * eigentlichen Abgleich, weil das Reverse-Geocoding gedrosselt ist (hoechstens ~1/s).
+     * Zieht je Foto die Info-Datei (Rohdatum + Ort) nach. Zwei Durchlaeufe ueber dieselbe Liste:
+     * 1. schnell alle vorhandenen Begleitdateien korrigieren, deren Datum nicht mehr zum EXIF-Soll
+     *    passt (ohne Geocoding, Ort bleibt) - laeuft in Sekunden durch, auch bei sehr grosser
+     *    Bibliothek, und ist damit robust gegen Unterbrechungen;
+     * 2. langsam die fehlenden Begleitdateien anlegen, Ort per gedrosseltem Reverse-Geocoding (~1/s).
      * Ein echter Anfragefehler laesst das Foto aus (naechster Abgleich versucht es erneut);
      * ein gelungener Abruf ohne Ort wird als Datei mit nur dem Datum festgehalten.
      */
     static void ortNachziehen(Context c, Config cfg, Drive drive, Runnable geaendert) throws Exception {
         File ziel = ordner(c);
-        boolean neu = false;
-        for (Map.Entry<String, Drive.Datei> e : sollKarte(drive, cfg).entrySet()) {
+        Map<String, Drive.Datei> soll = sollKarte(drive, cfg);
+
+        // 1. Schnell: vorhandene Begleitdateien mit nicht mehr passendem Datum korrigieren.
+        boolean geheilt = false;
+        for (Map.Entry<String, Drive.Datei> e : soll.entrySet()) {
             File jpg = new File(ziel, e.getKey());
             File txt = infoDatei(ziel, e.getKey());
-            if (!jpg.exists()) continue;
-            Drive.Datei d = e.getValue();
-            String sollDatum = d.datum == null ? "" : d.datum;
-            if (txt.exists()) {
-                // Vorhandenes Sidecar nur korrigieren, wenn das gespeicherte Datum nicht mehr zum
-                // (jetzt rein EXIF-basierten) Soll passt - ohne erneutes Geocoding, der Ort bleibt.
-                String[] alt = infoLesen(txt);
-                if (alt[0].equals(sollDatum)) continue;
-                try {
-                    Dateien.schreiben(txt, sollDatum + "\n" + alt[1]);
-                    neu = true;
-                } catch (IOException ex) {
-                    Log.w(App.TAG, "Info nicht aktualisiert: " + e.getKey(), ex);
-                }
-                continue;
+            if (!jpg.exists() || !txt.exists()) continue;
+            String sollDatum = e.getValue().datum == null ? "" : e.getValue().datum;
+            String[] alt = infoLesen(txt);
+            if (alt[0].equals(sollDatum)) continue;
+            try {
+                Dateien.schreiben(txt, sollDatum + "\n" + alt[1]);
+                geheilt = true;
+            } catch (IOException ex) {
+                Log.w(App.TAG, "Info nicht aktualisiert: " + e.getKey(), ex);
             }
+        }
+        if (geheilt) geaendert.run();
+
+        // 2. Langsam: fehlende Begleitdateien anlegen, Ort per gedrosseltem Reverse-Geocoding.
+        boolean neu = false;
+        for (Map.Entry<String, Drive.Datei> e : soll.entrySet()) {
+            File jpg = new File(ziel, e.getKey());
+            File txt = infoDatei(ziel, e.getKey());
+            if (!jpg.exists() || txt.exists()) continue;
+            Drive.Datei d = e.getValue();
             String ort = "";
             if (Ort.hatGps(d.lat, d.lon)) {
                 String r = Ort.ermitteln(d.lat, d.lon);
@@ -129,7 +138,7 @@ final class Abgleich {
                 ort = r;
             }
             try {
-                Dateien.schreiben(txt, sollDatum + "\n" + ort);
+                Dateien.schreiben(txt, (d.datum == null ? "" : d.datum) + "\n" + ort);
                 neu = true;
             } catch (IOException ex) {
                 Log.w(App.TAG, "Info nicht gespeichert: " + e.getKey(), ex);
