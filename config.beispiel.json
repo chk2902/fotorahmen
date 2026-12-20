@@ -1,0 +1,13 @@
+{
+  "ordner": "DRIVE_ORDNER_ID_DER_FOTOS",
+  "updateOrdner": "",
+  "ausUm": "21:00",
+  "nachlaufMinuten": 60,
+  "sekundenProBild": 20,
+  "frameoPaket": "net.frameo.frame",
+  "dienstkonto": {
+    "client_email": "rahmen@DEIN-PROJEKT.iam.gserviceaccount.com",
+    "private_key": "-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n",
+    "token_uri": "https://oauth2.googleapis.com/token"
+  }
+}

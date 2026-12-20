@@ -1,0 +1,8 @@
+.gradle/
+build/
+local.properties
+signatur/
+ausgabe/
+*.json
+!config.beispiel.json
+*.stackdump

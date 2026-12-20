@@ -1,0 +1,37 @@
+apply plugin: 'com.android.application'
+
+def vc = (findProperty('vc') ?: rootProject.file('version.txt').text.trim()) as int
+def sig = new Properties()
+def sigDatei = rootProject.file('signatur/signatur.properties')
+if (sigDatei.exists()) sigDatei.withInputStream { sig.load(it) }
+
+android {
+    namespace = 'de.fotorahmen'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'de.fotorahmen'
+        minSdk = 23
+        targetSdk = 30
+        versionCode = vc
+        versionName = "1.$vc"
+    }
+    buildFeatures { buildConfig = true }
+    signingConfigs {
+        eigen {
+            storeFile = rootProject.file('signatur/fotorahmen.jks')
+            storePassword = sig.getProperty('passwort')
+            keyAlias = 'fotorahmen'
+            keyPassword = sig.getProperty('passwort')
+        }
+    }
+    buildTypes {
+        // Beide gleich signiert: OTA klappt nur mit identischer Signatur.
+        debug { signingConfig = signingConfigs.eigen }
+        release { signingConfig = signingConfigs.eigen; minifyEnabled = false }
+    }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_11; targetCompatibility = JavaVersion.VERSION_11 }
+    // Wird nicht ueber den Play Store verteilt, daher ist das alte targetSdk Absicht.
+    lint { disable 'ExpiredTargetSdkVersion' }
+}
+
+dependencies { testImplementation 'junit:junit:4.13.2' }
