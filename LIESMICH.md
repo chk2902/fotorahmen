@@ -53,7 +53,7 @@ Optional: `-AusUm 21:30`, `-SekundenProBild 30`, `-NachlaufMinuten 60`. Zum Änd
 
 Ecke **oben links fünf Sekunden halten**: Zustand, WLAN einstellen, Foto-Datenbank aktualisieren, Android-Einstellungen, zurück zu Frameo.
 
-Der Rahmen hat keine Navigationsleiste. Sobald „WLAN einstellen" oder „Android-Einstellungen" die System-Einstellungen öffnet, erscheint oben rechts ein schwebender Knopf **„← Zurück zum Rahmen"**, der wieder zur Foto-Anzeige zurückführt. Dafür braucht die App das Recht „Über anderen Apps anzeigen", das `einrichten.ps1` per Root setzt.
+Der Rahmen hat **keine Navigationsleiste**. In den WLAN-Einstellungen gibt es oben links einen ←-Pfeil zurück zur App. Manche Seiten (z. B. die Einstellungen-Startseite) haben aber keinen — damit man nie festhängt, **holt sich die App nach zwei Minuten von selbst wieder den Vordergrund**. Das setzt voraus, dass die App Device Owner ist und das Recht „Über anderen Apps anzeigen" (`SYSTEM_ALERT_WINDOW`) hat; `einrichten.ps1` setzt es per Root. (Ein schwebender Zurück-Knopf wäre schöner, aber Android blendet fremde Overlays über der Einstellungen-App aus Sicherheitsgründen aus.)
 
 ## Neue Version aufspielen
 

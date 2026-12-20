@@ -171,7 +171,7 @@ public class MainActivity extends Activity implements App.Beobachter {
 
     @Override protected void onResume() {
         super.onResume();
-        app.zurueckKnopfWeg();
+        app.rueckkehrAbbrechen();
         kiosk();
     }
 
@@ -353,7 +353,7 @@ public class MainActivity extends Activity implements App.Beobachter {
         kioskAus();
         try {
             startActivity(new Intent(aktion));
-            app.zurueckKnopfZeigen(); // schwebender Zurueck-Knopf, sonst kommt man ohne Navigationsleiste nicht zurueck
+            app.rueckkehrPlanen(); // ohne Navigationsleiste kommt man sonst aus manchen Einstellungs-Seiten nicht zurueck
         } catch (RuntimeException e) {
             Log.w(App.TAG, "Einstellungen nicht moeglich", e);
         }
