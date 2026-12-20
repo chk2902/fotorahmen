@@ -93,8 +93,9 @@ final class Abgleich {
     }
 
     /**
-     * Zieht je Foto einmalig die Info-Datei (Rohdatum + Ort) nach. Laeuft nach dem eigentlichen
-     * Abgleich, weil das Reverse-Geocoding gedrosselt ist (hoechstens ~1/s).
+     * Zieht je Foto die Info-Datei (Rohdatum + Ort) nach und korrigiert ein bereits vorhandenes
+     * Datum, wenn es nicht mehr zum EXIF-Soll passt (dann ohne erneutes Geocoding). Laeuft nach dem
+     * eigentlichen Abgleich, weil das Reverse-Geocoding gedrosselt ist (hoechstens ~1/s).
      * Ein echter Anfragefehler laesst das Foto aus (naechster Abgleich versucht es erneut);
      * ein gelungener Abruf ohne Ort wird als Datei mit nur dem Datum festgehalten.
      */
@@ -104,8 +105,22 @@ final class Abgleich {
         for (Map.Entry<String, Drive.Datei> e : sollKarte(drive, cfg).entrySet()) {
             File jpg = new File(ziel, e.getKey());
             File txt = infoDatei(ziel, e.getKey());
-            if (!jpg.exists() || txt.exists()) continue;
+            if (!jpg.exists()) continue;
             Drive.Datei d = e.getValue();
+            String sollDatum = d.datum == null ? "" : d.datum;
+            if (txt.exists()) {
+                // Vorhandenes Sidecar nur korrigieren, wenn das gespeicherte Datum nicht mehr zum
+                // (jetzt rein EXIF-basierten) Soll passt - ohne erneutes Geocoding, der Ort bleibt.
+                String[] alt = infoLesen(txt);
+                if (alt[0].equals(sollDatum)) continue;
+                try {
+                    Dateien.schreiben(txt, sollDatum + "\n" + alt[1]);
+                    neu = true;
+                } catch (IOException ex) {
+                    Log.w(App.TAG, "Info nicht aktualisiert: " + e.getKey(), ex);
+                }
+                continue;
+            }
             String ort = "";
             if (Ort.hatGps(d.lat, d.lon)) {
                 String r = Ort.ermitteln(d.lat, d.lon);
@@ -114,7 +129,7 @@ final class Abgleich {
                 ort = r;
             }
             try {
-                Dateien.schreiben(txt, (d.datum == null ? "" : d.datum) + "\n" + ort);
+                Dateien.schreiben(txt, sollDatum + "\n" + ort);
                 neu = true;
             } catch (IOException ex) {
                 Log.w(App.TAG, "Info nicht gespeichert: " + e.getKey(), ex);
@@ -127,11 +142,17 @@ final class Abgleich {
     static String info(Context c, String jpgName) {
         File t = infoDatei(ordner(c), jpgName);
         if (!t.exists()) return "";
-        try (FileInputStream ein = new FileInputStream(t)) {
+        String[] z = infoLesen(t);
+        return Infos.zeile(z[0], z[1]);
+    }
+
+    /** Liest das Sidecar als [Rohdatum, Ort]; fehlende Teile sind leer. */
+    private static String[] infoLesen(File txt) {
+        try (FileInputStream ein = new FileInputStream(txt)) {
             String[] z = Dateien.text(ein).split("\n", -1);
-            return Infos.zeile(z.length > 0 ? z[0] : "", z.length > 1 ? z[1] : "");
+            return new String[]{ z.length > 0 ? z[0] : "", z.length > 1 ? z[1] : "" };
         } catch (Exception e) {
-            return "";
+            return new String[]{"", ""};
         }
     }
 

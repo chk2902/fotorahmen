@@ -122,10 +122,13 @@ final class Drive {
                     d.md5 = o.optString("md5Checksum");
                     d.vorschau = o.optString("thumbnailLink");
                     JSONObject m = o.optJSONObject("imageMediaMetadata");
-                    String zeit = m == null ? "" : m.optString("time");
-                    if (!zeit.matches("\\d{4}.*")) zeit = o.optString("createdTime");
-                    d.jahr = zeit.matches("\\d{4}.*") ? zeit.substring(0, 4) : "0000";
-                    d.datum = zeit;
+                    String exif = m == null ? "" : m.optString("time");
+                    boolean hatExif = exif.matches("\\d{4}.*");
+                    // Angezeigtes Datum ist das echte Aufnahmedatum aus EXIF; fehlt es, kein Datum.
+                    d.datum = hatExif ? exif : "";
+                    // Die Upload-Zeit (createdTime) dient nur zum Einsortieren nach Jahr, nie als Anzeige.
+                    String sortier = hatExif ? exif : o.optString("createdTime");
+                    d.jahr = sortier.matches("\\d{4}.*") ? sortier.substring(0, 4) : "0000";
                     JSONObject ort = m == null ? null : m.optJSONObject("location");
                     if (ort != null) {
                         d.lat = ort.optDouble("latitude", Double.NaN);

@@ -79,8 +79,16 @@ public class App extends Application {
     }
 
     void abschalten() {
-        wecker(AUS, 1, Zeitplan.naechste(System.currentTimeMillis(), TimeZone.getDefault(), cfg == null ? 21 * 60 : cfg.ausMinute));
+        int ausMin = cfg == null ? 21 * 60 : cfg.ausMinute;
+        wecker(AUS, 1, Zeitplan.naechste(System.currentTimeMillis(), TimeZone.getDefault(), ausMin));
         if (!aktiv()) return;
+        // Nur sperren, wenn jetzt wirklich Aus-Zeit ist. Schuetzt vor verspaeteten Weckern nach einer
+        // Uhr- oder Zeitzonenkorrektur (TIME_SET): sonst feuert der ueberfaellige AUS-Wecker mitten am
+        // Tag und sperrt den Bildschirm direkt nach dem Einschalten.
+        if (!Zeitplan.istNacht(System.currentTimeMillis(), TimeZone.getDefault(), ausMin)) {
+            Log.i(TAG, "AUS-Wecker ignoriert (keine Aus-Zeit)");
+            return;
+        }
         Log.i(TAG, "Automatisch ausschalten");
         if (!Verwalter.bildschirmAus(this) && beobachter != null) beobachter.abschalten();
     }

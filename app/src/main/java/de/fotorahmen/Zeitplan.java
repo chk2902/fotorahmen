@@ -24,6 +24,13 @@ final class Zeitplan {
         return aus > MORGEN ? minute >= aus || minute < MORGEN : minute >= aus && minute < MORGEN;
     }
 
+    /** Wie istNacht, aber fuer einen Zeitpunkt in Millisekunden. */
+    static boolean istNacht(long jetzt, TimeZone zone, int aus) {
+        Calendar c = Calendar.getInstance(zone);
+        c.setTimeInMillis(jetzt);
+        return istNacht(c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE), aus);
+    }
+
     static long naechste(long jetzt, TimeZone zone, int minute) {
         Calendar c = Calendar.getInstance(zone);
         c.setTimeInMillis(jetzt);

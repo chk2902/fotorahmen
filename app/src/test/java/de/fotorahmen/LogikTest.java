@@ -94,6 +94,19 @@ public class LogikTest {
         assertEquals(t(21, 21, 0), Zeitplan.naechste(t(20, 21, 0), Z, aus));
     }
 
+    @Test public void nurNachtsSperren() {
+        // Schutz gegen den Bug: ein ueberfaelliger AUS-Wecker (z. B. nach Zeitkorrektur)
+        // darf tagsueber NICHT sperren, aber abends/nachts schon.
+        int aus = 21 * 60;
+        assertFalse(Zeitplan.istNacht(t(20, 9, 0), Z, aus));
+        assertFalse(Zeitplan.istNacht(t(20, 12, 0), Z, aus));
+        assertFalse(Zeitplan.istNacht(t(20, 20, 59), Z, aus));
+        assertTrue(Zeitplan.istNacht(t(20, 21, 0), Z, aus));
+        assertTrue(Zeitplan.istNacht(t(20, 23, 30), Z, aus));
+        assertTrue(Zeitplan.istNacht(t(21, 2, 0), Z, aus));
+        assertFalse(Zeitplan.istNacht(t(21, 6, 0), Z, aus));
+    }
+
     @Test public void uhrzeitLesen() {
         assertEquals(1290, Zeitplan.minuten("21:30", 0));
         assertEquals(1260, Zeitplan.minuten("quatsch", 1260));
