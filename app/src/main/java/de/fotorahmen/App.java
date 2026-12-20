@@ -8,11 +8,17 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.provider.Settings;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
 
 import java.util.Date;
 import java.util.TimeZone;
@@ -36,6 +42,7 @@ public class App extends Application {
     private final AtomicBoolean laeuft = new AtomicBoolean();
     volatile Config cfg;
     Beobachter beobachter;
+    private View zurueckKnopf;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -139,4 +146,50 @@ public class App extends Application {
             }
         });
     }
+
+    // ---- Schwebender "Zurueck zum Rahmen"-Knopf ueber den System-Einstellungen ----
+    // Der Rahmen hat keine Navigationsleiste; ohne diesen Knopf kommt man aus den
+    // Android-Einstellungen nicht zurueck zur App. Braucht das Overlay-Recht
+    // (SYSTEM_ALERT_WINDOW), das einrichten.ps1 per Root setzt.
+
+    void zurueckKnopfZeigen() {
+        if (zurueckKnopf != null) return;
+        if (!Settings.canDrawOverlays(this)) { Log.w(TAG, "Kein Overlay-Recht fuer den Zurueck-Knopf"); return; }
+        Button b = new Button(this);
+        b.setText("\u2190  Zurück zum Rahmen");
+        b.setAllCaps(false);
+        b.setTextSize(18);
+        b.setTextColor(0xFFFFFFFF);
+        b.setBackgroundColor(0xFF1565C0);
+        b.setPadding(dp(22), dp(14), dp(22), dp(14));
+        b.setOnClickListener(v -> {
+            zurueckKnopfWeg();
+            startActivity(new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        });
+        int typ = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+                typ, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        lp.gravity = Gravity.TOP | Gravity.END;
+        lp.x = dp(16);
+        lp.y = dp(16);
+        try {
+            ((WindowManager) getSystemService(WINDOW_SERVICE)).addView(b, lp);
+            zurueckKnopf = b;
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Zurueck-Knopf nicht moeglich", e);
+        }
+    }
+
+    void zurueckKnopfWeg() {
+        if (zurueckKnopf == null) return;
+        try { ((WindowManager) getSystemService(WINDOW_SERVICE)).removeView(zurueckKnopf); }
+        catch (RuntimeException ignored) { }
+        zurueckKnopf = null;
+    }
+
+    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 }

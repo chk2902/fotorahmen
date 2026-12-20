@@ -94,6 +94,9 @@ else {
     }
 }
 
+# Overlay-Recht fuer den schwebenden "Zurueck zum Rahmen"-Knopf ueber den Einstellungen (best effort, braucht Root).
+& $adb -s $Geraet shell appops set de.fotorahmen SYSTEM_ALERT_WINDOW allow 2>$null | Out-Null
+
 Write-Host '4/4 App starten'
 Adb shell am start -n de.fotorahmen/.MainActivity | Out-Null
 for ($i = 0; $i -lt 20; $i++) {

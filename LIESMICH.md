@@ -51,7 +51,9 @@ Optional: `-AusUm 21:30`, `-SekundenProBild 30`, `-NachlaufMinuten 60`. Zum Änd
 
 ## Service-Menü
 
-Ecke **oben links fünf Sekunden halten**: Zustand, WLAN, sofort abgleichen und Update suchen, Android-Einstellungen, zurück zu Frameo.
+Ecke **oben links fünf Sekunden halten**: Zustand, WLAN einstellen, Foto-Datenbank aktualisieren, Android-Einstellungen, zurück zu Frameo.
+
+Der Rahmen hat keine Navigationsleiste. Sobald „WLAN einstellen" oder „Android-Einstellungen" die System-Einstellungen öffnet, erscheint oben rechts ein schwebender Knopf **„← Zurück zum Rahmen"**, der wieder zur Foto-Anzeige zurückführt. Dafür braucht die App das Recht „Über anderen Apps anzeigen", das `einrichten.ps1` per Root setzt.
 
 ## Neue Version aufspielen
 

@@ -171,6 +171,7 @@ public class MainActivity extends Activity implements App.Beobachter {
 
     @Override protected void onResume() {
         super.onResume();
+        app.zurueckKnopfWeg();
         kiosk();
     }
 
@@ -338,7 +339,7 @@ public class MainActivity extends Activity implements App.Beobachter {
         kopf.setPadding(dp(24), dp(20), dp(24), dp(8));
         new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setCustomTitle(kopf)
-                .setItems(new String[]{"WLAN einstellen", "Jetzt abgleichen und Update suchen", "Android-Einstellungen", "Zurück zu Frameo"}, (d, i) -> {
+                .setItems(new String[]{"WLAN einstellen", "Foto-Datenbank aktualisieren", "Android-Einstellungen", "Zurück zu Frameo"}, (d, i) -> {
                     if (i == 0) einstellungen(Settings.ACTION_WIFI_SETTINGS);
                     else if (i == 1) app.abgleichen(true);
                     else if (i == 2) einstellungen(Settings.ACTION_SETTINGS);
@@ -350,7 +351,12 @@ public class MainActivity extends Activity implements App.Beobachter {
 
     private void einstellungen(String aktion) {
         kioskAus();
-        startActivity(new Intent(aktion));
+        try {
+            startActivity(new Intent(aktion));
+            app.zurueckKnopfZeigen(); // schwebender Zurueck-Knopf, sonst kommt man ohne Navigationsleiste nicht zurueck
+        } catch (RuntimeException e) {
+            Log.w(App.TAG, "Einstellungen nicht moeglich", e);
+        }
     }
 
     private void zurueckZuFrameo() {
