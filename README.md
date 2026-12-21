@@ -6,8 +6,8 @@ A tiny, senior-friendly digital photo frame app for cheap Android frames that ru
 **Frameo** software (tested on the **Pexar by Lexar 2K 11" / PX-110**). It replaces the
 stock Frameo experience with a full-screen slideshow pulled from a **Google Drive** folder.
 
-I built it for my mother. It does exactly one thing well: show the family photos, with two
-big buttons and nothing to get lost in.
+I built it for my mother. It does exactly one thing well: show the family photos, with big,
+clear buttons and nothing to get lost in.
 
 ## What it does
 
