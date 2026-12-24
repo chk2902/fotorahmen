@@ -19,7 +19,6 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.File;
@@ -49,12 +48,15 @@ public class MainActivity extends Activity implements App.Beobachter {
         super.onCreate(b);
         app = (App) getApplication();
         FrameLayout wurzel = new FrameLayout(this);
-        LinearLayout spalte = new LinearLayout(this);
-        spalte.setOrientation(LinearLayout.VERTICAL);
         FrameLayout bildBereich = new FrameLayout(this);
-        spalte.addView(bildBereich, new LinearLayout.LayoutParams(-1, 0, 1f));
+        wurzel.addView(bildBereich, new FrameLayout.LayoutParams(-1, -1));
 
-        // Info-Zeile unten (Aufnahmedatum · Ort), Raender frei von den Eck-Knoepfen.
+        hinten = bild(bildBereich);
+        vorn = bild(bildBereich);
+
+        // Info-Zeile unten (Aufnahmedatum · Ort) als Overlay ueber dem Bild. So aendert
+        // Ein-/Ausblenden nie die Bildgroesse (sonst springt beim Umschalten das alte Bild).
+        // Raender frei von den Eck-Knoepfen.
         info = new TextView(this);
         info.setTextColor(0xFFFFFFFF);
         info.setTextSize(26);
@@ -64,11 +66,7 @@ public class MainActivity extends Activity implements App.Beobachter {
         info.setPadding(dp(240), dp(6), dp(240), dp(16));
         info.setShadowLayer(6f, 0f, 2f, 0xFF000000);
         info.setVisibility(View.GONE);
-        spalte.addView(info, new LinearLayout.LayoutParams(-1, -2));
-        wurzel.addView(spalte, new FrameLayout.LayoutParams(-1, -1));
-
-        hinten = bild(bildBereich);
-        vorn = bild(bildBereich);
+        wurzel.addView(info, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
         hinweis = new TextView(this);
         hinweis.setTextColor(0xFFFFFFFF);
@@ -224,7 +222,7 @@ public class MainActivity extends Activity implements App.Beobachter {
         pausePlay.setImageResource(pausiert ? R.drawable.play : R.drawable.pause);
         pausePlay.setContentDescription(pausiert ? "Weiter abspielen" : "Pause");
         if (pausiert) handler.removeCallbacks(takt);
-        else takten();
+        else blaettern(true); // beim Start gleich ein Bild weiter (mit Ueberblendung), Takt laeuft danach wieder
     }
 
     private void blaettern(boolean vor) {
