@@ -81,6 +81,22 @@ final class Abgleich {
         return new File(ziel, jpgName.replaceFirst("\\.jpg$", ".txt"));
     }
 
+    /**
+     * Anzeigedatum einer Datei: die Drive-appProperty "rdat" (Jahr/Monat/Tag-genau) hat Vorrang;
+     * sonst das EXIF-Datum, wobei Jahre vor 2000 (z. B. 1980-Default einer Kamera ohne Uhr) als
+     * kein Datum gelten.
+     */
+    static String effDatum(Drive.Datei d) {
+        if (d.rdat != null && !d.rdat.isEmpty()) return d.rdat;
+        String ex = d.datum == null ? "" : d.datum;
+        if (ex.length() >= 4) {
+            try {
+                if (Integer.parseInt(ex.substring(0, 4)) < 2000) return "";
+            } catch (NumberFormatException ignore) { }
+        }
+        return ex;
+    }
+
     /** Soll-Liste (Dateiname -> Drive-Datei) aus dem Drive-Ordner samt Unterordnern. */
     private static Map<String, Drive.Datei> sollKarte(Drive drive, Config cfg) throws Exception {
         Map<String, Drive.Datei> soll = new HashMap<>();
@@ -111,11 +127,14 @@ final class Abgleich {
             File jpg = new File(ziel, e.getKey());
             File txt = infoDatei(ziel, e.getKey());
             if (!jpg.exists() || !txt.exists()) continue;
-            String sollDatum = e.getValue().datum == null ? "" : e.getValue().datum;
+            Drive.Datei d = e.getValue();
+            String sollDatum = effDatum(d);
             String[] alt = infoLesen(txt);
-            if (alt[0].equals(sollDatum)) continue;
+            boolean ortNeu = d.rort != null && !d.rort.isEmpty() && !d.rort.equals(alt[1]);
+            if (alt[0].equals(sollDatum) && !ortNeu) continue;
+            String ort = ortNeu ? d.rort : alt[1];
             try {
-                Dateien.schreiben(txt, sollDatum + "\n" + alt[1]);
+                Dateien.schreiben(txt, sollDatum + "\n" + ort);
                 geheilt = true;
             } catch (IOException ex) {
                 Log.w(App.TAG, "Info nicht aktualisiert: " + e.getKey(), ex);
@@ -130,15 +149,19 @@ final class Abgleich {
             File txt = infoDatei(ziel, e.getKey());
             if (!jpg.exists() || txt.exists()) continue;
             Drive.Datei d = e.getValue();
-            String ort = "";
-            if (Ort.hatGps(d.lat, d.lon)) {
+            String ort;
+            if (d.rort != null && !d.rort.isEmpty()) {
+                ort = d.rort; // Ort-Text aus der Property: kein Geocoding noetig
+            } else if (Ort.hatGps(d.lat, d.lon)) {
                 String r = Ort.ermitteln(d.lat, d.lon);
                 try { Thread.sleep(1100); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
                 if (r == null) continue; // Anfrage fehlgeschlagen: beim naechsten Abgleich erneut versuchen
                 ort = r;
+            } else {
+                ort = "";
             }
             try {
-                Dateien.schreiben(txt, (d.datum == null ? "" : d.datum) + "\n" + ort);
+                Dateien.schreiben(txt, effDatum(d) + "\n" + ort);
                 neu = true;
             } catch (IOException ex) {
                 Log.w(App.TAG, "Info nicht gespeichert: " + e.getKey(), ex);

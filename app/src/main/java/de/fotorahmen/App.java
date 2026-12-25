@@ -114,12 +114,23 @@ public class App extends Application {
                         updateFehler = "Update: " + e.getMessage();
                     }
                 }
-                String fotoHinweis = Abgleich.ausfuehren(this, k, drive, geaendert);
+                // Fehler beim Laden einzelner Fotos (z. B. eine unlesbare Datei) duerfen die
+                // Info-Pflege (ortNachziehen) nicht verhindern - die laeuft gleich trotzdem.
+                boolean ladenOk = true;
+                String fotoHinweis;
+                try {
+                    fotoHinweis = Abgleich.ausfuehren(this, k, drive, geaendert);
+                } catch (Exception e) {
+                    Log.w(TAG, "Fotos laden unvollstaendig", e);
+                    fotoHinweis = e.getMessage() == null ? e.toString() : e.getMessage();
+                    ladenOk = false;
+                }
                 werte(this).edit().putLong("abgleich", System.currentTimeMillis()).apply();
                 fehler(this, updateFehler.isEmpty() ? fotoHinweis : updateFehler);
                 ok = true;
-                // Abgleich gilt jetzt als fertig; die langsame Ortssuche laeuft danach weiter.
-                haupt.post(() -> { if (beobachter != null) beobachter.abgleichFertig(true); });
+                // Abgleich gilt jetzt als fertig; die langsame Info-/Ortssuche laeuft danach weiter.
+                final boolean fertigOk = ladenOk;
+                haupt.post(() -> { if (beobachter != null) beobachter.abgleichFertig(fertigOk); });
                 gemeldet = true;
                 try {
                     Abgleich.ortNachziehen(this, k, drive, geaendert);

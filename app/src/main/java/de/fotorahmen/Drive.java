@@ -29,6 +29,7 @@ final class Drive {
 
     static final class Datei {
         String id, name, typ, md5, vorschau, jahr, datum;
+        String rdat = "", rort = ""; // aus Drive-appProperties: Anzeige-Datum (Jahr/Monat/Tag) und Ort-Text
         double lat = Double.NaN, lon = Double.NaN;
     }
 
@@ -97,7 +98,7 @@ final class Drive {
             String seite = "";
             do {
                 String url = cfg.apiBasis + "/files?pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true"
-                        + "&fields=" + URLEncoder.encode("nextPageToken,files(id,name,mimeType,md5Checksum,createdTime,thumbnailLink,imageMediaMetadata(time,location))", "UTF-8")
+                        + "&fields=" + URLEncoder.encode("nextPageToken,files(id,name,mimeType,md5Checksum,createdTime,thumbnailLink,imageMediaMetadata(time,location),appProperties)", "UTF-8")
                         + "&q=" + URLEncoder.encode("'" + id.replace("'", "") + "' in parents and trashed=false", "UTF-8")
                         + (seite.isEmpty() ? "" : "&pageToken=" + URLEncoder.encode(seite, "UTF-8"));
                 JSONObject antwort;
@@ -133,6 +134,11 @@ final class Drive {
                     if (ort != null) {
                         d.lat = ort.optDouble("latitude", Double.NaN);
                         d.lon = ort.optDouble("longitude", Double.NaN);
+                    }
+                    JSONObject props = o.optJSONObject("appProperties");
+                    if (props != null) {
+                        d.rdat = props.optString("rdat", "");
+                        d.rort = props.optString("rort", "");
                     }
                     alle.add(d);
                 }

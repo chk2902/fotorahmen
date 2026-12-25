@@ -130,4 +130,24 @@ public class LogikTest {
         assertEquals("Prag, Tschechien", Infos.zeile("", "Prag, Tschechien"));
         assertEquals("", Infos.zeile("", ""));
     }
+
+    @Test public void datumGenauigkeit() {
+        assertEquals("18.04.2014", Infos.datum("2014-04-18")); // voll aus Property
+        assertEquals("07.2016", Infos.datum("2016-07"));       // Jahr + Monat
+        assertEquals("2013", Infos.datum("2013"));             // nur Jahr
+        assertEquals("08.11.2026", Infos.datum("2026:11:08 13:14:10")); // EXIF bleibt voll
+        assertEquals("07.2016", Infos.datum("2016:07:00 00:00:00"));    // Tag 00 = unbekannt
+    }
+
+    @Test public void effDatumWaehltRichtig() {
+        Drive.Datei d = new Drive.Datei();
+        d.datum = "2013:12:25 18:24:46";
+        assertEquals("2013:12:25 18:24:46", Abgleich.effDatum(d)); // echtes EXIF bleibt
+        d.rdat = "2016-07";
+        assertEquals("2016-07", Abgleich.effDatum(d));            // Property hat Vorrang
+        Drive.Datei default1980 = new Drive.Datei();
+        default1980.datum = "1980:01:01 00:00:11";
+        assertEquals("", Abgleich.effDatum(default1980));         // 1980-Default = kein Datum
+        assertEquals("", Abgleich.effDatum(new Drive.Datei()));   // nichts da
+    }
 }
